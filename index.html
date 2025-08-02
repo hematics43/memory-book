@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Colorful Memory Notebook</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Comic Sans MS', cursive;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    :root {
+      --bg: #ffe4ec;
+      --fg: #880e4f;
+      --btn: #f06292;
+      --btn-text: white;
+      --border: #ccc;
+      --shadow: rgba(0, 0, 0, 0.2);
+    }
+
+    body {
+      background: var(--bg);
+    }
+
+    .controls {
+      margin: 15px;
+      text-align: center;
+    }
+
+    .controls button,
+    .controls select,
+    .controls input[type="file"],
+    .controls input[type="number"],
+    .controls input[type="text"] {
+      padding: 10px 16px;
+      margin: 5px;
+      font-size: 1em;
+      border: none;
+      border-radius: 8px;
+      background: var(--btn);
+      color: var(--btn-text);
+      cursor: pointer;
+    }
+
+    .controls input[type="number"],
+    .controls input[type="text"] {
+      background: white;
+      color: black;
+      width: 80px;
+    }
+
+    .book {
+      position: relative;
+      width: 90%;
+      max-width: 900px;
+      height: 520px;
+      display: flex;
+      background: white;
+      box-shadow: 0 0 20px var(--shadow);
+      border-radius: 12px;
+      overflow: hidden;
+      transition: transform 0.4s ease;
+    }
+
+    .book.slide-left {
+      animation: slideLeft 0.4s forwards;
+    }
+
+    .book.slide-right {
+      animation: slideRight 0.4s forwards;
+    }
+
+    @keyframes slideLeft {
+      0% { transform: translateX(100%); opacity: 0; }
+      100% { transform: translateX(0); opacity: 1; }
+    }
+
+    @keyframes slideRight {
+      0% { transform: translateX(-100%); opacity: 0; }
+      100% { transform: translateX(0); opacity: 1; }
+    }
+
+    .page {
+      width: 50%;
+      padding: 20px;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      border-right: 1px solid var(--border);
+    }
+
+    .page.right {
+      border-right: none;
+      border-left: 1px solid var(--border);
+    }
+
+    textarea {
+      flex: 1;
+      resize: none;
+      border: none;
+      outline: none;
+      font-size: 1.1em;
+      line-height: 1.5em;
+      background: transparent;
+    }
+
+    h2 {
+      margin-top: 0;
+      font-size: 1.3em;
+      color: var(--fg);
+    }
+
+    .page-number {
+      position: absolute;
+      bottom: 8px;
+      right: 10px;
+      font-size: 0.8em;
+      color: #555;
+    }
+
+    .delete-btn {
+      position: absolute;
+      top: 8px;
+      right: 10px;
+      background: #e91e63;
+      color: white;
+      border: none;
+      border-radius: 50%;
+      width: 24px;
+      height: 24px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    .book-controls {
+      position: absolute;
+      bottom: 0;
+      width: 100%;
+      background: #fce4ec;
+      border-top: 1px solid var(--border);
+      text-align: center;
+      padding: 10px;
+    }
+
+    .book-controls button,
+    .book-controls input[type="number"] {
+      padding: 8px 16px;
+      margin: 0 5px;
+      font-size: 1em;
+      background: var(--btn);
+      border: none;
+      border-radius: 8px;
+      color: white;
+      cursor: pointer;
+    }
+
+    .book-controls input[type="number"] {
+      width: 60px;
+      background: white;
+      color: black;
+    }
+
+    .date-input {
+      font-size: 0.8em;
+      margin-bottom: 5px;
+      color: #555;
+      background: transparent;
+      border: none;
+      border-bottom: 1px dashed #aaa;
+      width: 120px;
+    }
+  </style>
+</head>
+<body>
+  <div class="controls">
+    <select onchange="changeTheme(this.value)">
+      <option value="0">🌈 Theme 1</option>
+      <option value="1">🌻 Theme 2</option>
+      <option value="2">🌊 Theme 3</option>
+      <option value="3">🌿 Theme 4</option>
+      <option value="4">🖤 Theme 5</option>
+      <option value="5">🌸 Theme 6</option>
+      <option value="6">🍁 Theme 7</option>
+      <option value="7">🧊 Theme 8</option>
+      <option value="8">📘 Theme 9</option>
+      <option value="9">🍬 Theme 10</option>
+    </select>
+    <button onclick="downloadJSON()">Download JSON</button>
+    <input type="file" id="fileInput" accept=".json" onchange="uploadJSON()">
+    <button onclick="downloadPDFAll()">Export PDF</button>
+    <input type="text" id="searchText" placeholder="Search...">
+  </div>
+
+  <div class="book" id="book">
+    <div class="page left">
+      <button class="delete-btn" onclick="deletePage('left')">🗑</button>
+      <h2>Page <span id="leftPageNum">1</span></h2>
+      <input type="date" class="date-input" id="leftDate">
+      <textarea id="leftPage" placeholder="Write something memorable..."></textarea>
+      <div class="page-number">Left</div>
+    </div>
+    <div class="page right">
+      <button class="delete-btn" onclick="deletePage('right')">🗑</button>
+      <h2>Page <span id="rightPageNum">2</span></h2>
+      <input type="date" class="date-input" id="rightDate">
+      <textarea id="rightPage" placeholder="Write something memorable..."></textarea>
+      <div class="page-number">Right</div>
+    </div>
+    <div class="book-controls">
+      <button onclick="prevPages()">⬅ Prev</button>
+      <input type="number" id="jumpToBottom" placeholder="#" min="1" max="99">
+      <button onclick="jumpToPageBottom()">Go</button>
+      <button onclick="nextPages()">Next ➡</button>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script>
+    const themes = [
+      { bg: "#ffe4ec", fg: "#880e4f", btn: "#f06292" },
+      { bg: "#fff9c4", fg: "#f57f17", btn: "#fbc02d" },
+      { bg: "#e0f7fa", fg: "#006064", btn: "#00bcd4" },
+      { bg: "#e8f5e9", fg: "#1b5e20", btn: "#4caf50" },
+      { bg: "#eeeeee", fg: "#212121", btn: "#424242" },
+      { bg: "#fce4ec", fg: "#ad1457", btn: "#ec407a" },
+      { bg: "#fff3e0", fg: "#e65100", btn: "#ff9800" },
+      { bg: "#e1f5fe", fg: "#01579b", btn: "#29b6f6" },
+      { bg: "#e3f2fd", fg: "#0d47a1", btn: "#2196f3" },
+      { bg: "#f3e5f5", fg: "#4a148c", btn: "#ab47bc" },
+    ];
+
+    function changeTheme(index) {
+      const t = themes[index];
+      document.documentElement.style.setProperty('--bg', t.bg);
+      document.documentElement.style.setProperty('--fg', t.fg);
+      document.documentElement.style.setProperty('--btn', t.btn);
+    }
+
+    let page = 1;
+    const maxPages = 100;
+    const book = document.getElementById("book");
+    const leftText = document.getElementById("leftPage");
+    const rightText = document.getElementById("rightPage");
+    const leftDate = document.getElementById("leftDate");
+    const rightDate = document.getElementById("rightDate");
+    const leftNum = document.getElementById("leftPageNum");
+    const rightNum = document.getElementById("rightPageNum");
+
+    function updatePages() {
+      leftNum.textContent = page;
+      rightNum.textContent = page + 1;
+      leftText.value = localStorage.getItem(`page_${page}`) || "";
+      rightText.value = localStorage.getItem(`page_${page + 1}`) || "";
+      leftDate.value = localStorage.getItem(`date_${page}`) || new Date().toISOString().slice(0, 10);
+      rightDate.value = localStorage.getItem(`date_${page + 1}`) || new Date().toISOString().slice(0, 10);
+    }
+
+    function autoSave() {
+      localStorage.setItem(`page_${page}`, leftText.value);
+      localStorage.setItem(`page_${page + 1}`, rightText.value);
+      localStorage.setItem(`date_${page}`, leftDate.value);
+      localStorage.setItem(`date_${page + 1}`, rightDate.value);
+    }
+
+    function addSlideAnimation(dir) {
+      book.classList.remove("slide-left", "slide-right");
+      void book.offsetWidth;
+      book.classList.add(dir === "left" ? "slide-left" : "slide-right");
+    }
+
+    function prevPages() {
+      if (page > 1) {
+        autoSave();
+        page -= 2;
+        addSlideAnimation("right");
+        setTimeout(updatePages, 150);
+      }
+    }
+
+    function nextPages() {
+      if (page + 2 <= maxPages) {
+        autoSave();
+        page += 2;
+        addSlideAnimation("left");
+        setTimeout(updatePages, 150);
+      }
+    }
+
+    function jumpToPageBottom() {
+      const p = parseInt(document.getElementById("jumpToBottom").value);
+      if (p >= 1 && p < maxPages) {
+        autoSave();
+        page = p % 2 === 0 ? p - 1 : p;
+        updatePages();
+      }
+    }
+
+    document.getElementById("searchText").addEventListener("input", () => {
+      const search = document.getElementById("searchText").value.toLowerCase();
+      if (!search) return;
+      for (let i = 1; i <= maxPages; i++) {
+        const txt = localStorage.getItem(`page_${i}`) || "";
+        if (txt.toLowerCase().includes(search)) {
+          autoSave();
+          page = i % 2 === 0 ? i - 1 : i;
+          updatePages();
+          return;
+        }
+      }
+    });
+
+    function deletePage(side) {
+      if (side === 'left') {
+        leftText.value = "";
+        localStorage.removeItem(`page_${page}`);
+        localStorage.removeItem(`date_${page}`);
+      } else {
+        rightText.value = "";
+        localStorage.removeItem(`page_${page + 1}`);
+        localStorage.removeItem(`date_${page + 1}`);
+      }
+    }
+
+    [leftText, rightText, leftDate, rightDate].forEach(e => e.addEventListener("input", autoSave));
+
+    function downloadJSON() {
+      const notebook = {};
+      for (let i = 1; i <= maxPages; i++) {
+        const c = localStorage.getItem(`page_${i}`);
+        const d = localStorage.getItem(`date_${i}`);
+        if (c) notebook[`page_${i}`] = c;
+        if (d) notebook[`date_${i}`] = d;
+      }
+      const blob = new Blob([JSON.stringify(notebook, null, 2)], { type: "application/json" });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = "my_memory_notebook.json";
+      link.click();
+    }
+
+    function uploadJSON() {
+      const f = document.getElementById("fileInput").files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = e => {
+        try {
+          const data = JSON.parse(e.target.result);
+          for (const k in data) if (k.startsWith("page_") || k.startsWith("date_")) localStorage.setItem(k, data[k]);
+          updatePages();
+          alert("✅ Notebook uploaded!");
+        } catch {
+          alert("❌ Invalid JSON file.");
+        }
+      };
+      r.readAsText(f);
+    }
+
+    async function downloadPDFAll() {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: "landscape" });
+
+      for (let p = 1; p <= maxPages; p += 2) {
+        const l = localStorage.getItem(`page_${p}`) || "";
+        const r = localStorage.getItem(`page_${p + 1}`) || "";
+        const ld = localStorage.getItem(`date_${p}`) || "";
+        const rd = localStorage.getItem(`date_${p + 1}`) || "";
+
+        if (p > 1) doc.addPage();
+        doc.setFillColor(255, 228, 236);
+        doc.rect(0, 0, 297, 210, 'F');
+        doc.setTextColor(136, 14, 79);
+        doc.setFontSize(14);
+        doc.text(`Page ${p} - ${ld}`, 10, 20);
+        doc.setFontSize(12);
+        doc.text(l || "[empty]", 10, 30, { maxWidth: 130 });
+
+        doc.setFontSize(14);
+        doc.text(`Page ${p + 1} - ${rd}`, 160, 20);
+        doc.setFontSize(12);
+        doc.text(r || "[empty]", 160, 30, { maxWidth: 130 });
+      }
+
+      doc.save("colorful_memory_notebook.pdf");
+    }
+
+    // Swipe
+    let touchStartX = 0;
+    document.addEventListener("touchstart", e => {
+      touchStartX = e.changedTouches[0].screenX;
+    });
+    document.addEventListener("touchend", e => {
+      const touchEndX = e.changedTouches[0].screenX;
+      const diff = touchStartX - touchEndX;
+      if (Math.abs(diff) > 50) {
+        if (diff > 0) nextPages();
+        else prevPages();
+      }
+    });
+
+    updatePages();
+  </script>
+</body>
+</html>
